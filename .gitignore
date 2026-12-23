@@ -1,0 +1,27 @@
+.env
+public/
+data/
+node_modules/
+*.zip
+start-log.txt
+
+# --- secrets, databases, logs and caches ---
+.env.*
+!.env.example
+!.env.*.example
+*.env
+secrets.json
+*.pem
+*.key
+*.pfx
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
+desktop.ini

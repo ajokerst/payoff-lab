@@ -1,0 +1,14 @@
+{
+  "name": "payoff-lab",
+  "version": "1.0.0",
+  "description": "Open-source, visual options-trading education app with a paper-trading simulator.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server/server.mjs",
+    "dev": "node scripts/build.mjs && node --env-file-if-exists=.env server/server.mjs"
+  }
+}

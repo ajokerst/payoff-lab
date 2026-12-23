@@ -1,0 +1,72 @@
+# Payoff Lab.
+#   docker compose up -d --build
+# Fill in .env first (copy .env.example).
+# The Cloudflare Tunnel is not a separate service any more: cloudflared runs inside the app container and is set up on the admin page
+# (Keys and settings > Publishing), or with TUNNEL_TOKEN in .env. It reaches the app at localhost:8080 inside the container.
+
+services:
+  payoff-lab:
+    build: .
+    image: payoff-lab:latest
+    container_name: payoff-lab
+    restart: unless-stopped
+    # Settings come from .env. They are listed one by one so only the ones the app knows about are passed in.
+    environment:
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-}
+      AI_TOTAL_MS: ${AI_TOTAL_MS:-}
+      AI_FALLBACK_BASE_URL: ${AI_FALLBACK_BASE_URL:-}
+      AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-}
+      AI_FALLBACK_API_KEY: ${AI_FALLBACK_API_KEY:-}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-}
+      AI_CONSENSUS: ${AI_CONSENSUS:-}
+      AV_API_KEY: ${AV_API_KEY:-}
+      AV_DAILY_BUDGET: ${AV_DAILY_BUDGET:-}
+      AV_PER_MINUTE: ${AV_PER_MINUTE:-}
+      AV_RESERVE: ${AV_RESERVE:-}
+      AV_RETRY_BASE_MS: ${AV_RETRY_BASE_MS:-}
+      FRED_API_KEY: ${FRED_API_KEY:-}
+      SEC_CONTACT_EMAIL: ${SEC_CONTACT_EMAIL:-}
+      ALPACA_KEY_ID: ${ALPACA_KEY_ID:-}
+      ALPACA_SECRET_KEY: ${ALPACA_SECRET_KEY:-}
+      ALPACA_DATA_URL: ${ALPACA_DATA_URL:-}
+      ALPACA_TRADING_URL: ${ALPACA_TRADING_URL:-}
+      ALPACA_PER_MINUTE: ${ALPACA_PER_MINUTE:-}
+      ALPACA_RETRY_BASE_MS: ${ALPACA_RETRY_BASE_MS:-}
+      SCAN_MIN_PRICE: ${SCAN_MIN_PRICE:-}
+      SCAN_MAX_PRICE: ${SCAN_MAX_PRICE:-}
+      SCAN_TTL_MIN: ${SCAN_TTL_MIN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      RATE_LIMIT_AI: ${RATE_LIMIT_AI:-}
+      RATE_LIMIT_DATA: ${RATE_LIMIT_DATA:-}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_PASS: ${BASIC_AUTH_PASS:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}   # optional; a token saved on the admin page wins over this
+    # Local testing only (http://localhost:8097 on this machine). Visitors come in through the Cloudflare tunnel
+    # running inside this container. Delete these two lines if you don't need it.
+    ports:
+      - "127.0.0.1:8097:8080"
+    # Lets the container reach Ollama running directly on this machine.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - payoff-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m      # room for cloudflared next to the app
+    pids_limit: 200      # cloudflared uses many threads
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+volumes:
+  payoff-data:

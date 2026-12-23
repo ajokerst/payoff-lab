@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Payoff Lab admin</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--mute:#5d6b79;--line:#d9e0e7;--accent:#1f6feb;--accent-ink:#fff;--ok:#1a7f4b;--okbg:#dff3e7;--warn:#9a6700;--warnbg:#fbefc9;--bad:#b42318;--badbg:#fde4e1;--off:#5d6b79;--offbg:#e6eaee;--bar:#dbe3ea;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151c;--card:#18212b;--ink:#e6edf3;--mute:#93a1af;--line:#2a3643;--accent:#58a6ff;--accent-ink:#0b1117;--ok:#56d38a;--okbg:#12301f;--warn:#e3b341;--warnbg:#33290d;--bad:#ff8479;--badbg:#3a1714;--off:#93a1af;--offbg:#222d38;--bar:#2a3643}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:820px;margin:0 auto;padding:16px 16px 4px}
+h1{font-size:20px;margin:0}
+h2{font-size:16px;margin:0 0 10px}
+main{max-width:820px;margin:0 auto;padding:8px 16px 48px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+button{font:inherit;font-weight:600;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button.small{min-height:32px;padding:4px 10px;font-size:13px}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=password]{font:inherit;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.gap{margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--offbg);color:var(--off)}
+.chip.on,.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.warn,.chip.slow,.chip.degraded{background:var(--warnbg);color:var(--warn)}
+.chip.bad,.chip.down{background:var(--badbg);color:var(--bad)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+dt{color:var(--mute)}
+dd{margin:0;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.mono,.mono{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--bar);overflow:hidden;margin:8px 0}
+.meter>i{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+.meter>b{position:absolute;top:0;bottom:0;width:2px;background:var(--warn)}
+.meter.full>i{background:var(--bad)}
+pre#log,pre#tlog{margin:0;max-height:340px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.result{margin-top:10px;display:grid;gap:6px}
+.result div{padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:10px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#toast.err{background:var(--bad);color:#fff}
+.sub h3{font-size:14px;margin:6px 0 2px}
+.setlist{display:grid}.set{padding:9px 0;border-bottom:1px solid var(--line)}.set:last-child{border-bottom:0}
+.set-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}.set-n{font-weight:600}.set-v{color:var(--ink);text-align:right;margin-left:auto}
+input.f{font:inherit;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input.f.bad{border-color:var(--bad)}
+a{color:var(--accent)}
+.kgroup{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.kgroup h3{font-size:15px;margin:0 0 2px}
+.krow{padding:10px 0;display:grid;gap:6px}
+.krow label{font-weight:600}
+.kmeta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.inwrap{display:flex;gap:8px}.inwrap input{flex:1;min-width:0}
+.err{color:var(--bad);font-size:13px}
+.linkbtn{background:none;border:0;min-height:32px;padding:4px 0;color:var(--accent);font-weight:600;font-size:13px;text-decoration:underline}
+.linkbtn.danger{color:var(--bad)}
+.intro{margin:0 0 8px;padding-left:20px}.intro li{margin:2px 0}
+.steps{margin:10px 0 0;padding-left:22px}.steps li{margin:6px 0}
+.tmsg{margin:8px 0 0}
+details.fixed{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+details.fixed summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}
+@media (min-width:560px){.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Payoff Lab admin</h1>
+  <button id="signout" type="button" hidden>Sign out</button>
+</header>
+<main>
+  <section class="card" id="login">
+    <h2>Sign in</h2>
+    <p class="mute small" style="margin-top:0">Enter the <code>ADMIN_TOKEN</code> from your <code>.env</code>. It stays in this tab only and is forgotten when you close it or sign out.</p>
+    <form id="loginForm" autocomplete="off">
+      <label for="tok" class="small mute">Admin token</label>
+      <input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <div class="row gap"><button class="primary" type="submit">Sign in</button></div>
+      <p id="loginErr" class="small" style="color:var(--bad);margin-bottom:0" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <div id="app" hidden style="display:grid;gap:14px">
+    <section class="card" id="c-overview"><h2>Overview</h2><div class="body"></div></section>
+    <section class="card" id="c-keys"><h2>Keys and settings</h2><div class="body"><p class="mute small" style="margin:0">Loading...</p></div></section>
+    <section class="card" id="c-tunnel"><h2>Cloudflare tunnel</h2><div class="body"></div></section>
+    <section class="card" id="c-data"><h2>Market data</h2><div class="body"></div></section>
+    <section class="card" id="c-alpaca"><h2>Breakout watch (Alpaca)</h2><div class="body"></div></section>
+    <section class="card" id="c-ai"><h2>AI tutor</h2><div class="body"></div><div id="testOut" class="result" hidden></div></section>
+    <section class="card" id="c-traffic"><h2>Traffic</h2><div class="body"></div></section>
+    <section class="card" id="c-settings"><h2>Settings</h2><div class="body"></div></section>
+    <section class="card" id="c-log">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent log</h2><button id="refresh" type="button" class="small">Refresh</button></div>
+      <p class="mute small">Newest at the bottom. Last 200 lines since the server started.</p>
+      <pre id="log" tabindex="0"></pre>
+    </section>
+    <p class="mute small" id="updated" style="text-align:center;margin:0"></p>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'payofflab-admin-token', token = '', status = null, timer = null, busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+  function store(op, v) { try { return op === 'get' ? sessionStorage.getItem(KEY) || '' : op === 'set' ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch (e) { return ''; } }
+
+  // Tiny DOM builder. Strings become text nodes, so nothing from the server is ever parsed as HTML.
+  function h(tag, props) {
+    var e = document.createElement(tag), i, k;
+    if (props) for (k in props) { if (k === 'class') e.className = props[k]; else if (k === 'on') for (var ev in props.on) e.addEventListener(ev, props.on[ev]); else e.setAttribute(k, props[k]); }
+    (function add(list) { list.forEach(function (c) { if (c == null || c === false) return; if (Array.isArray(c)) add(c); else e.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c))); }); })(Array.prototype.slice.call(arguments, 2));
+    return e;
+  }
+  function fill(card, nodes) { var b = $(card).querySelector('.body'); b.replaceChildren.apply(b, nodes); }
+  function chip(text, cls) { return h('span', { class: 'chip ' + (cls || '') }, text); }
+  function kv(pairs) { var dl = h('dl'); pairs.forEach(function (p) { dl.appendChild(h('dt', null, p[0])); dl.appendChild(h('dd', null, p[1])); }); return dl; }
+  function table(head, rows, numCols) {
+    numCols = numCols || [];
+    return h('div', { class: 'scroll' }, h('table', null,
+      h('thead', null, h('tr', null, head.map(function (t, i) { return h('th', { class: numCols.indexOf(i) >= 0 ? 'num' : '' }, t); }))),
+      h('tbody', null, rows.map(function (r) { return h('tr', null, r.map(function (c, i) { return h('td', { class: numCols.indexOf(i) >= 0 ? 'num' : '' }, c); })); }))));
+  }
+  function bytes(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+  function dur(s) { var d = Math.floor(s / 86400), hr = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + (d || hr ? hr + 'h ' : '') + m + 'm' + (s < 60 ? ' ' + s + 's' : ''); }
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); }
+  function toast(msg, err) {
+    var t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, err ? 6000 : 3500);
+  }
+
+  function friendly(res, data) {
+    if (res.status === 401) return 'Wrong token';
+    if (res.status === 429) return 'Locked out after too many wrong tokens. Wait about 15 minutes, or reset limits from a signed-in session.';
+    if (res.status === 404) return 'Admin page is off: set ADMIN_TOKEN (24+ characters) in .env and restart.';
+    return (data && data.error && data.error.message) || 'Request failed (' + res.status + ')';
+  }
+  function api(path, body, method) {
+    var opt = { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'same-origin' };
+    if (body !== undefined) { opt.method = method || 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch('/api/admin' + path, opt).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (!res.ok) { var e = new Error(friendly(res, data)); e.status = res.status; e.fields = data && data.error && data.error.fields; throw e; }
+        return data;
+      });
+    });
+  }
+
+  /* ---------- sections ---------- */
+  function renderOverview(s) {
+    var f = s.features, names = [['Market data', f.data], ['SEC insiders', f.sec], ['AI tutor', f.ai], ['News', f.news], ['Alpaca', f.alpaca]];
+    fill('c-overview', [
+      kv([['Version', s.version], ['Up for', dur(s.uptimeSec)], ['Started', when(s.startedAt)], ['Node', s.node], ['Memory', bytes(s.memory.rss) + ' used, ' + bytes(s.memory.heapUsed) + ' heap']]),
+      h('div', { class: 'chips' }, names.map(function (n) { return chip(n[0] + ' ' + (n[1] ? 'on' : 'off'), n[1] ? 'on' : ''); }))
+    ]);
+  }
+  function renderData(s) {
+    var av = s.av, c = s.cache, nodes = [];
+    var pct = av.budget ? Math.min(100, av.used / av.budget * 100) : 0, rp = av.budget ? Math.max(0, 100 - av.reserve / av.budget * 100) : 100;
+    var meter = h('div', { class: 'meter' + (av.remaining === 0 ? ' full' : ''), role: 'img', 'aria-label': av.used + ' of ' + av.budget + ' calls used today' }, h('i', { style: 'width:' + pct + '%' }), h('b', { style: 'left:' + rp + '%', title: 'Reserve starts here' }));
+    nodes.push(h('p', { style: 'margin:0' }, h('strong', null, av.remaining + ' left'), ' of ' + av.budget + ' calls today (' + av.used + ' used, ' + av.reserve + ' kept in reserve for things visitors open themselves).'));
+    nodes.push(meter);
+    nodes.push(kv([['Resets', when(av.resetsAt) + ' (midnight UTC)'], ['Per minute', String(av.perMinute)], ['Waiting in queue', String(av.queueLength)], ['Status', av.daySpent ? 'Spent for today' : 'Calls available']]));
+    if (!s.features.data) nodes.push(h('p', { class: 'mute small' }, 'Alpha Vantage is not set up (no AV_API_KEY), so these numbers stay at zero.'));
+    nodes.push(h('div', { class: 'row gap' },
+      action('Reset today\'s count', '/av/budget', { action: 'reset' }, 'Reset this server\'s counter for today to 0? Alpha Vantage\'s own daily limit still applies.', ''),
+      action('Mark as spent', '/av/budget', { action: 'spend' }, 'Mark today\'s budget as spent? New market data requests will be refused until midnight UTC. Saved data still works.', 'danger')));
+    nodes.push(h('h2', { style: 'margin-top:18px' }, 'Paid-plan skips'));
+    if (!av.paidSkips.length) nodes.push(h('p', { class: 'mute small', style: 'margin:0' }, 'None. Every data type is being tried normally.'));
+    else {
+      nodes.push(table(['Data', 'Skipped until', ''], av.paidSkips.map(function (p) { return [p.tool, when(p.until), action('Reset', '/av/paid/reset', { tool: p.tool }, 'Try ' + p.tool + ' again? It will use budget if Alpha Vantage still says it is premium.', 'small')]; })));
+    }
+    nodes.push(h('h2', { style: 'margin-top:18px' }, 'Saved data'));
+    var tools = Object.keys(c.byTool).sort();
+    nodes.push(h('p', { class: 'mute small', style: 'margin-top:0' }, c.files + ' files, ' + bytes(c.bytes) + ' in ' + c.dir));
+    if (tools.length) nodes.push(table(['Data', 'Files', 'Size', ''], tools.map(function (t) { return [t, String(c.byTool[t].files), bytes(c.byTool[t].bytes), action('Clear', '/cache/clear', { tool: t }, 'Delete saved ' + t + ' data? The next requests will ' + (t.indexOf('ALPACA') === 0 ? 'call Alpaca' : t.indexOf('SEC') === 0 ? 'call the SEC' : 'spend Alpha Vantage calls') + ' to fetch it again.', 'small danger')]; }), [1, 2]));
+    nodes.push(h('div', { class: 'row gap' }, action('Clear all saved data', '/cache/clear', {}, 'Delete ALL saved market data? Visitors will use Alpha Vantage, Alpaca and SEC requests to fetch it again.', 'danger')));
+    fill('c-data', nodes);
+  }
+  function renderAlpaca(s) {
+    var a = s.alpaca;
+    if (!a || !a.configured) { fill('c-alpaca', [h('p', { class: 'mute', style: 'margin:0' }, 'Off. Add free Alpaca paper-trading keys (ALPACA_KEY_ID and ALPACA_SECRET_KEY) in .env to turn on the Breakout watch scanner.')]); return; }
+    var nodes = [
+      h('div', { class: 'row' }, 'Status ', chip(a.lastError && (!a.lastOk || a.lastError.at > a.lastOk) ? 'last call failed' : a.lastOk ? 'ok' : 'no calls yet', a.lastError && (!a.lastOk || a.lastError.at > a.lastOk) ? 'bad' : a.lastOk ? 'ok' : '')),
+      kv([['Last successful call', a.lastOk ? when(a.lastOk) : 'none yet'], ['Last error', a.lastError ? a.lastError.message + ' (' + when(a.lastError.at) + ')' : 'none'],
+        ['Calls today', a.requestsToday + ' (at most ' + a.perMinute + ' a minute)'], ['Last scan', a.scanAsOf ? when(a.scanAsOf) + ', reused for ' + a.scanTtlMin + ' min' : 'not run yet']]),
+      h('p', { class: 'mute small', style: 'margin-bottom:0' }, 'Keys are never shown. Saved Alpaca prices appear under Saved data as ALPACA_BARS and ALPACA_ASSETS; clearing ALPACA_BARS also drops the finished scan.')
+    ];
+    fill('c-alpaca', nodes);
+  }
+  function renderAi(s) {
+    var a = s.ai;
+    if (!a) { fill('c-ai', [h('p', { class: 'mute', style: 'margin:0' }, 'The AI tutor is off. Set AI_BASE_URL and AI_MODEL in .env to turn it on.')]); $('testOut').hidden = true; return; }
+    function up(n, u) { return u ? h('div', { class: 'sub' }, h('h3', null, n + ' model'), kv([['Model', u.model], ['Host', u.base || '-'], ['Speed', u.latencyMs == null ? 'no answers yet' : u.latencyMs + ' ms average'], ['Fail rate', (u.failRate * 100).toFixed(0) + '% of ' + u.samples + ' recent tries']]), u.hint ? h('p', { class: 'small', style: 'margin:6px 0 0;color:var(--warn)' }, u.hint) : null) : null; }
+    var ups = [up('Main', a.primary), up('Backup', a.fallback)].filter(Boolean);
+    fill('c-ai', [
+      h('div', { class: 'row' }, 'Status ', chip(a.status, a.status), chip(a.circuit.open ? 'Backup in use until ' + when(a.circuit.until) : 'Circuit closed', a.circuit.open ? 'warn' : 'ok')),
+      h.apply(null, ['div', { class: 'pair', style: 'margin-top:10px' }].concat(ups)),
+      kv([['Ask several times', a.consensus > 1 ? a.consensus + 'x' : 'off'], ['Pictures', a.vision ? 'on' : 'off'], ['Backup model', a.fallback ? 'set' : 'not set']]),
+      h('div', { class: 'row gap' },
+        h('button', { type: 'button', class: 'primary', on: { click: function (e) { testAi(e.target); } } }, 'Test now'),
+        h('span', { class: 'mute small' }, 'Asks the main model, then the backup, one after the other.'),
+        action('Reset circuit', '/ai/circuit/reset', {}, 'Close the circuit breaker and forget recent failures?', ''))
+    ]);
+    if (!window.__testShown) $('testOut').hidden = true;
+  }
+  function testAi(btn) {
+    btn.disabled = true; btn.textContent = 'Testing...';
+    api('/ai/test', {}).then(function (r) {
+      var out = $('testOut'), nodes = [];
+      [['Main', r.primary], ['Backup', r.fallback]].forEach(function (p) {
+        if (!p[1]) return;
+        nodes.push(h('div', null, h('strong', null, p[0] + ': '), p[1].ok ? chip('ok', 'ok') : chip('failed', 'bad'), ' ' + p[1].ms + ' ms ', h('span', { class: 'mono' }, p[1].ok ? JSON.stringify(p[1].sample) : p[1].error), p[1].hint ? h('p', { class: 'small', style: 'margin:6px 0 0;color:var(--warn)' }, p[1].hint) : null));
+      });
+      out.replaceChildren.apply(out, nodes); out.hidden = false; window.__testShown = true; refresh();
+    }).catch(fail).then(function () { btn.disabled = false; btn.textContent = 'Test now'; });
+  }
+  var TSTATE = { off: ['Off', ''], starting: ['Starting', 'warn'], retrying: ['Retrying', 'warn'], unavailable: ['Unavailable', 'bad'] };
+  var tunnelLogOpen = false, tunnelLog = null;
+  function paintTunnelLog() {
+    var pre = $('tlog'); if (!pre) return;
+    pre.textContent = (tunnelLog || []).map(function (l) { return l.t.slice(11, 19) + ' ' + l.msg; }).join('\n') || '(nothing from the tunnel yet)';
+    pre.scrollTop = pre.scrollHeight;
+  }
+  function loadTunnelLog() {
+    if (!tunnelLogOpen || !token) return;
+    api('/tunnel/log').then(function (r) { tunnelLog = r.lines; paintTunnelLog(); }).catch(function () {});
+  }
+  function restartProps(t) {   // setAttribute would turn disabled:null into "null", which still disables the button, so only add it when needed
+    var p = { type: 'button', class: 'primary', on: { click: function (e) {
+      var b = e.target; b.disabled = true;
+      api('/tunnel/restart', {}).then(function () { toast('Restarting the tunnel.'); return refresh(); }).catch(fail).then(function () { b.disabled = false; });
+    } } };
+    if (t.state === 'off') p.disabled = '';
+    return p;
+  }
+  function renderTunnel(s) {
+    var t = s.tunnel; if (!t) return;
+    var label, cls;
+    if (t.state === 'connected') { label = 'Connected (' + t.connections + ' connection' + (t.connections === 1 ? '' : 's') + ')'; cls = 'ok'; }
+    else { var m = TSTATE[t.state] || [t.state, '']; label = m[0]; cls = m[1]; }
+    var pairs = [['Program', t.binary === 'ok' ? (t.version || 'installed') : 'missing']];
+    if (t.state !== 'off') pairs.push(['Running since', t.startedAt ? when(t.startedAt) : '-']);
+    pairs.push(['Automatic restarts', String(t.restarts)]);
+    var nodes = [
+      h('div', { class: 'row' }, 'Status ', chip(label, cls)),
+      kv(pairs),
+      t.state === 'off' ? h('p', { class: 'mute small tmsg' }, 'Off because there is no token yet. Follow the steps below.') : null,
+      t.lastError && t.state !== 'off' ? h('p', { class: 'err tmsg' }, (t.state === 'connected' ? 'Last problem: ' : 'Problem: ') + t.lastError) : null,
+      t.state === 'retrying' ? h('p', { class: 'mute small tmsg' }, 'The tunnel keeps trying on its own, waiting a little longer after each failure. A wrong or revoked token needs a new token below.') : null,
+      h('div', { class: 'row gap' },
+        h('button', restartProps(t), 'Restart'),
+        h('button', { type: 'button', 'aria-expanded': String(tunnelLogOpen), on: { click: function () { tunnelLogOpen = !tunnelLogOpen; renderTunnel(status); loadTunnelLog(); } } }, tunnelLogOpen ? 'Hide log' : 'Show log')),
+      tunnelLogOpen ? h('div', null, h('p', { class: 'mute small', style: 'margin:10px 0 4px' }, 'Last 100 lines from the tunnel. The token and anything that looks like a long secret is hidden.'), h('pre', { id: 'tlog', tabindex: '0' })) : null,
+      h('h3', { style: 'font-size:14px;margin:16px 0 0' }, 'How to set it up'),
+      h('ol', { class: 'steps small' },
+        h('li', null, 'In Cloudflare open ', ext('https://one.dash.cloudflare.com/', 'Zero Trust'), ' \u2192 Networks \u2192 Tunnels \u2192 Create a tunnel \u2192 Cloudflared. Copy the token from the install command: the long text after ', h('code', null, '--token'), '.'),
+        h('li', null, 'Paste it under Publishing in Keys and settings above and press Save. It connects within seconds.'),
+        h('li', null, 'On the tunnel\u2019s Public hostname tab add ', h('code', null, 'payoff.example.com'), ' \u2192 Service ', h('strong', null, 'HTTP'), ' \u2192 URL ', h('code', null, 'localhost:8080'), '. The tunnel runs inside this app\u2019s container, so it reaches the app at localhost:8080.'),
+        h('li', null, 'Protect it with a Cloudflare Access policy.')),
+      h('p', { class: 'mute small', style: 'margin-bottom:0' }, 'Changing the token restarts the tunnel automatically. Clearing it stops the tunnel.')
+    ];
+    fill('c-tunnel', nodes.filter(Boolean));
+    if (tunnelLogOpen) { paintTunnelLog(); loadTunnelLog(); }
+  }
+  function renderTraffic(s) {
+    var r = s.requests, routes = Object.keys(r.byRoute).sort();
+    fill('c-traffic', [
+      h('div', { class: 'pair' }, kv([['Requests', String(r.total)], ['Server errors (5xx)', String(r.errors5xx)], ['Rate limited (429)', String(r.rateLimited)]]), h('p', { class: 'mute small', style: 'margin:8px 0 0' }, 'Counted since the server started. Admin and health checks are not included.')),
+      routes.length ? table(['Route', 'Requests'], routes.map(function (k) { return [k, String(r.byRoute[k])]; }), [1]) : h('p', { class: 'mute small' }, 'No visitor traffic yet.'),
+      h('div', { class: 'row gap' }, action('Reset rate limits', '/ratelimit/reset', {}, 'Clear every visitor\'s rate-limit counter and any admin sign-in lockouts?', ''))
+    ]);
+  }
+  function renderSettings(s) {
+    fill('c-settings', [
+      h('p', { class: 'mute small', style: 'margin-top:0' }, 'What the server is using right now (a value saved under Keys and settings wins over .env). This list is read only. Anything not editable above lives in ', h('code', null, '.env'), ' on the server; change it there, then run ', h('code', null, 'docker compose up -d'), '. Secrets are always hidden.'),
+      h.apply(null, ['div', { class: 'setlist' }].concat(s.settings.map(function (x) { return h('div', { class: 'set' }, h('div', { class: 'set-h' }, h('span', { class: 'mono set-n' }, x.name), h('span', { class: 'mono set-v' }, x.value)), h('div', { class: 'mute small' }, x.note)); })))
+    ]);
+  }
+  function renderLog(s) {
+    var pre = $('log'), near = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40 || !pre.firstChild;
+    pre.textContent = s.recentLog.map(function (l) { return l.t.slice(11, 19) + ' ' + l.msg; }).join('\n') || '(nothing logged yet)';
+    if (near) pre.scrollTop = pre.scrollHeight;
+  }
+  function render(s) {
+    status = s; renderOverview(s); renderData(s); renderAlpaca(s); renderAi(s); renderTunnel(s); renderTraffic(s); renderSettings(s); renderLog(s);
+    $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString() + '. Refreshes every 15 seconds while this tab is visible.';
+  }
+
+  /* ---------- keys and settings ---------- */
+  var keysList = null;
+  var SRC = { app: ['Saved in app', 'ok'], env: ['From .env', ''], 'default': ['Built-in default', ''], unset: ['Not set', 'warn'] };
+  var GROUP_NOTE = {
+    'Market data': 'Alpha Vantage gives the app real prices. The SEC email is not a key: it just tells the SEC who is asking.',
+    'Scanner': 'These only read prices. The server never places orders.',
+    'AI tutor': 'Point this at Ollama or any OpenAI-compatible service. Ollama needs no key.',
+    'Limits': 'Keep these at or under what your Alpha Vantage plan allows.',
+    'Publishing': 'Runs the Cloudflare tunnel inside this app. Status and setup steps are in the Cloudflare tunnel card just below.'
+  };
+  function ext(href, text) { return h('a', { href: href, target: '_blank', rel: 'noopener noreferrer' }, text); }
+  function keyIntro() {
+    return [
+      h('p', { class: 'small', style: 'margin:0 0 6px' }, 'Paste your keys here instead of editing ', h('code', null, '.env'), '. A value saved here wins over ', h('code', null, '.env'), ' and works straight away, with no restart.'),
+      h('ul', { class: 'intro small' },
+        h('li', null, h('strong', null, 'Alpha Vantage'), ' turns on market data and replays. Free key: ', ext('https://www.alphavantage.co/support/#api-key', 'alphavantage.co/support/#api-key')),
+        h('li', null, h('strong', null, 'Alpaca'), ' turns on the Breakout watch scanner. Free key: ', ext('https://app.alpaca.markets/paper/dashboard/overview', 'app.alpaca.markets'), ' (paper account, then API keys).'),
+        h('li', null, h('strong', null, 'SEC email'), ' turns on free company financials and insider trades. No key needed.'),
+        h('li', null, h('strong', null, 'FRED'), ' (optional) serves the Treasury rate. Free key: ', ext('https://fred.stlouisfed.org/docs/api/api_key.html', 'fred.stlouisfed.org/docs/api/api_key.html')),
+        h('li', null, h('strong', null, 'AI'), ' turns on the tutor.'),
+        h('li', null, h('strong', null, 'Cloudflare tunnel token'), ' (Publishing) puts the app at your own web address. It is saved here, and changing it reconnects the tunnel by itself.')),
+      h('p', { class: 'mute small', style: 'margin:0' }, 'Saved keys are stored on this server in settings.json (readable only by the app). They never reach visitors\' browsers. Keys are write-only here: after saving you only see the last four characters.')
+    ];
+  }
+  function drafts() {   // unsaved text in the form, so a save in one group does not wipe another group's typing
+    var d = {}; (keysList || []).forEach(function (it) { var i = it.editable && $('k-' + it.key); if (i && i.value !== (it.secret ? '' : i.dataset.orig)) d[it.key] = i.value; }); return d;
+  }
+  function setErrors(fields) {
+    (keysList || []).forEach(function (it) { var e = $('e-' + it.key), i = $('k-' + it.key); if (e) { e.textContent = ''; e.hidden = true; } if (i) i.classList.remove('bad'); });
+    var first = null;
+    Object.keys(fields || {}).forEach(function (k) { var e = $('e-' + k), i = $('k-' + k); if (!e) return; e.textContent = fields[k]; e.hidden = false; if (i) { i.classList.add('bad'); first = first || i; } });
+    if (first) first.focus();
+  }
+  function putKeys(values, reset, okMsg) {
+    return api('/settings', { values: values, reset: reset }, 'PUT').then(function (r) {
+      var keep = drafts(); (r.applied || []).concat(Object.keys(values)).forEach(function (k) { delete keep[k]; });
+      toast(r.applied.length ? (okMsg || 'Saved. It is live now, no restart needed.') : 'Nothing changed.');
+      renderKeys(r.settings, keep); return refresh();
+    }).catch(function (e) {
+      if (e.status === 400 && e.fields && Object.keys(e.fields).length) { setErrors(e.fields); toast(e.message, true); } else fail(e);
+    });
+  }
+  function keyRow(it, draft) {
+    var src = SRC[it.source] || ['', ''], id = 'k-' + it.key, num = it.input === 'number';
+    var inp = h('input', { id: id, class: 'f', type: it.secret ? 'password' : num ? 'number' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'e-' + it.key + ' n-' + it.key });
+    if (num) { inp.setAttribute('inputmode', 'decimal'); inp.setAttribute('step', it.min != null ? '1' : 'any'); if (it.min != null) { inp.setAttribute('min', it.min); inp.setAttribute('max', it.max); } }
+    else if (it.input === 'email' || it.input === 'url') inp.setAttribute('inputmode', it.input);
+    inp.dataset.orig = it.secret ? '' : it.value;
+    if (it.secret) inp.placeholder = it.key === 'TUNNEL_TOKEN' ? (it.source === 'unset' ? 'Paste the tunnel token' : 'Paste a new token to replace it') : it.source === 'unset' ? 'Paste your key' : 'Paste a new key to replace it';
+    else inp.value = it.value;
+    if (draft != null) inp.value = draft;
+    var field = it.secret ? h('div', { class: 'inwrap' }, inp, h('button', { type: 'button', class: 'small', 'aria-pressed': 'false', 'aria-label': 'Show or hide the key', on: { click: function (e) {
+      var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; e.target.textContent = show ? 'Hide' : 'Show'; e.target.setAttribute('aria-pressed', String(show)); } } }, 'Show')) : inp;
+    var links = [];
+    if (it.source === 'app') links.push(h('button', { type: 'button', class: 'linkbtn', on: { click: function () {
+      if (window.confirm('Remove the value saved in the app for ' + it.label + '? The .env value (or built-in default) will be used again.')) putKeys({}, [it.key], 'Reset. Using .env again.'); } } }, 'Reset to .env'));
+    if (it.secret && it.source !== 'unset') links.push(h('button', { type: 'button', class: 'linkbtn danger', on: { click: function () {
+      var v = {}; v[it.key] = ''; if (window.confirm('Turn off ' + it.label + ' even if .env has one?')) putKeys(v, [], 'Cleared.'); } } }, 'Clear'));
+    return h('div', { class: 'krow' },
+      h('div', { class: 'kmeta' }, h('label', { for: id }, it.label), chip(src[0], src[1]), h('span', { class: 'mono mute' }, it.secret || it.value === '' ? (it.secret ? it.value : 'not set') : 'now: ' + it.value)),
+      field,
+      h('div', { class: 'err', id: 'e-' + it.key, role: 'alert', hidden: '' }),
+      h('div', { class: 'mute small', id: 'n-' + it.key }, it.note),
+      links.length ? h('div', { class: 'row' }, links) : null);
+  }
+  function saveGroup(group, btn) {
+    var values = {}, errs = {}, any = false;
+    keysList.forEach(function (it) {
+      if (it.group !== group || !it.editable) return;
+      var i = $('k-' + it.key), v = i.value.trim();
+      if (it.secret ? v === '' : v === i.dataset.orig) return;
+      if (it.input === 'number' && v === '') { errs[it.key] = 'Enter a number, or use "Reset to .env".'; return; }
+      values[it.key] = v; any = true;
+    });
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    if (!any) { toast('Nothing to save in ' + group + '.'); return; }
+    btn.disabled = true;
+    putKeys(values, []).then(function () { btn.disabled = false; });
+  }
+  function resultBox(id) { return h('div', { class: 'result', id: id, hidden: '' }); }
+  function showResult(id, ok, text) { var b = $(id); b.replaceChildren(h('div', null, chip(ok ? 'ok' : 'problem', ok ? 'ok' : 'bad'), ' ' + text)); b.hidden = false; }
+  function testBtn(label, path, resId, fmt) {
+    return h('button', { type: 'button', on: { click: function (e) {
+      var b = e.target; b.disabled = true; b.textContent = 'Testing...';
+      api(path, {}).then(function (r) { showResult(resId, r.ok, fmt(r)); }).catch(function (err) { showResult(resId, false, err.message || 'Test failed'); }).then(function () { b.disabled = false; b.textContent = label; });
+    } } }, label);
+  }
+  function renderKeys(list, keep) {
+    keysList = list; keep = keep || {};
+    var groups = [], fixed = [];
+    list.forEach(function (it) { if (!it.editable) { fixed.push(it); return; } if (groups.indexOf(it.group) < 0) groups.push(it.group); });
+    var nodes = keyIntro();
+    groups.forEach(function (g) {
+      var extra = null;
+      if (g === 'Scanner') extra = [testBtn('Test keys', '/test/alpaca', 'alp-test', function (r) { return r.ok ? 'Alpaca accepted these keys. Account status: ' + r.status + (r.paper ? ' (paper account).' : ' (not a paper account; the server only reads prices).') : r.error; }), resultBox('alp-test')];
+      if (g === 'Market data') extra = [testBtn('Check Alpha Vantage key', '/test/av', 'av-test', function (r) { return r.message; }), resultBox('av-test')];
+      nodes.push(h('div', { class: 'kgroup' },
+        h('h3', null, g), h('p', { class: 'mute small', style: 'margin:0' }, GROUP_NOTE[g] || ''),
+        list.filter(function (it) { return it.editable && it.group === g; }).map(function (it) { return keyRow(it, keep[it.key]); }),
+        h('div', { class: 'row gap' }, h('button', { type: 'button', class: 'primary', on: { click: function (e) { saveGroup(g, e.target); } } }, 'Save ' + g), extra && extra[0]),
+        extra && extra[1]));
+    });
+    nodes.push(h('details', { class: 'fixed' }, h('summary', null, 'Set in .env only (' + fixed.length + ')'),
+      h('p', { class: 'mute small' }, 'These stay in ', h('code', null, '.env'), ' on the server for safety or because they are read once at start. They cannot be changed from this page.'),
+      h.apply(null, ['div', { class: 'setlist' }].concat(fixed.map(function (x) { return h('div', { class: 'set' }, h('div', { class: 'set-h' }, h('span', { class: 'set-n' }, x.label + ' ', h('span', { class: 'mono mute' }, x.key)), h('span', { class: 'mono set-v' }, x.value)), h('div', { class: 'mute small' }, x.note)); })))));
+    var b = $('c-keys').querySelector('.body'); b.replaceChildren.apply(b, nodes);
+  }
+  var jumped = false; // the app links here as admin#keys: scroll there once the cards exist
+  function jumpToHash() { if (jumped) return; jumped = true; var id = { '#keys': 'c-keys', '#settings': 'c-keys' }[location.hash] || (location.hash || '').slice(1); var el = id && document.getElementById(id); if (el) el.scrollIntoView({ block: 'start' }); }
+  function loadKeys() { return api('/settings').then(function (list) { renderKeys(list); jumpToHash(); }).catch(function (e) { if (e.status !== 401) toast(e.message, true); }); }
+
+  /* ---------- actions ---------- */
+  function action(label, path, body, ask, cls) {
+    return h('button', { type: 'button', class: cls || '', on: { click: function (e) {
+      if (ask && !window.confirm(ask)) return;
+      var b = e.target; b.disabled = true;
+      api(path, body).then(function (r) { toast(summary(path, r)); return refresh(); }).catch(fail).then(function () { b.disabled = false; });
+    } } }, label);
+  }
+  function summary(path, r) {
+    if (path === '/cache/clear') return 'Deleted ' + r.deleted + ' files (' + bytes(r.bytes) + ')';
+    if (path === '/av/budget') return r.note || 'Done';
+    if (path === '/av/paid/reset') return r.cleared && r.cleared.length ? 'Skip cleared' : 'Nothing was skipped';
+    if (path === '/ratelimit/reset') return 'Rate limits cleared';
+    if (path === '/tunnel/restart') return 'Restarting the tunnel.';
+    return 'Done';
+  }
+  function fail(e) {
+    if (e.status === 401 && !status) { signOut(); $('loginErr').textContent = e.message; $('loginErr').hidden = false; return; }
+    toast(e.message || 'Something went wrong', true);
+  }
+
+  /* ---------- session ---------- */
+  function refresh() {
+    if (busy || !token) return Promise.resolve();
+    busy = true;
+    return api('/status').then(render).catch(function (e) {
+      if (e.status === 401 || e.status === 404) { signOut(); $('loginErr').textContent = e.message; $('loginErr').hidden = false; } else fail(e);
+    }).then(function () { busy = false; });
+  }
+  function showApp(on) {
+    $('login').hidden = on; $('app').hidden = !on; $('signout').hidden = !on;
+    clearInterval(timer);
+    if (on) timer = setInterval(function () { if (!document.hidden) refresh(); }, 15000);
+  }
+  function signOut() { token = ''; status = null; keysList = null; tunnelLog = null; tunnelLogOpen = false; window.__testShown = false; store('del'); $('tok').value = ''; showApp(false); }
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault(); var v = $('tok').value.trim(); if (!v) return;
+    token = v; $('loginErr').hidden = true;
+    api('/status').then(function (s) { store('set', v); $('tok').value = ''; showApp(true); render(s); loadKeys(); }).catch(function (err) {
+      token = ''; $('loginErr').textContent = err.message; $('loginErr').hidden = false;
+    });
+  });
+  $('signout').addEventListener('click', signOut);
+  $('refresh').addEventListener('click', refresh);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && token) refresh(); });
+  token = store('get');
+  if (token) { showApp(true); refresh().then(function () { if (token) loadKeys(); }); }
+})();
+</script>
+</body>
+</html>
