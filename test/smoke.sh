@@ -106,6 +106,7 @@ ah(){ curl -s http://127.0.0.1:9105/hits | sed -n "s/.*\"$1\":\([0-9]*\).*/\1/p"
 chk unit-alpaca "$(node "$(dirname "$0")/unit-alpaca.mjs" 2>&1)" 'unit ok: [0-9]* checks passed'
 chk unit-settings "$(node "$(dirname "$0")/unit-settings.mjs" 2>&1)" 'unit ok: [0-9]* checks passed'
 chk unit-tunnel "$(node "$(dirname "$0")/unit-tunnel.mjs" 2>&1)" 'unit ok: [0-9]* checks passed'
+chk unit-app "$(node "$(dirname "$0")/unit-app.mjs" 2>&1)" 'unit ok: [0-9]* checks passed'
 chk config-has-no-tunnel-info "$(curl -s $B/api/config | grep -ci 'tunnel\|cloudflare')" '^0$'
 chk config-alpaca-on "$(curl -s $B/api/config)" '"alpaca":true,"scan":{"maxPrice":20,"minPrice":1}}$'
 chk alpaca-nothing-yet "$(ah total)" '^0$'

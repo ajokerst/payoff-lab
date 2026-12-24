@@ -1356,7 +1356,11 @@ a:not(.btn):not(.item) { color: var(--accent); text-underline-offset: 2px; }
   const nowS = t => t.path[t.path.length - 1];
   const tLeftOf = t => { const sc = scenById(t.scen); return yrs(sc, sc.D - t.day); };
   const markPnl = t => legsPnl(t.legs, nowS(t), tLeftOf(t), t.mk.iv, skewOf(scenById(t.scen))) * t.qty - t.entryCost;
-  const closeCost = t => { const sc = scenById(t.scen); return fillCost(t.legs, legPrices(t.legs, nowS(t), tLeftOf(t), t.mk.iv, skewOf(sc)), t.qty, sc); };
+  // Closing never costs more than a defined-risk trade can still lose: with wide bid-ask spreads you would hold it instead.
+  // open = P&L before the closing cost, floor = the most the trade can lose including the cost of opening (null = no limit).
+  const capClose = (cost, open, floor) => floor == null ? cost : Math.min(cost, Math.max(0, open - floor));
+  const lossFloor = t => t.maxL == null ? null : t.maxL - t.entryCost;
+  const closeCost = t => { const sc = scenById(t.scen); return capClose(fillCost(t.legs, legPrices(t.legs, nowS(t), tLeftOf(t), t.mk.iv, skewOf(sc)), t.qty, sc), markPnl(t), lossFloor(t)); };
   // money set aside: the max loss, or a margin stand-in (20% of stock value per contract) for unlimited-risk trades
   const reserveFor = (a, S, q, legs, cost) => (a.unlimL ? 0.2 * S * 100 * q + Math.max(0, a.net) * q : Math.abs(Math.min(0, a.maxL)) * q) + cost;
   function planLevels(a, q, plan) {
@@ -1373,7 +1377,7 @@ a:not(.btn):not(.item) { color: var(--accent); text-underline-offset: 2px; }
   }
 
   /* ---- Monte Carlo: replay the scenario's model many times with the same entry and exit plan ---- */
-  function monteCarlo(sc, legs, q, entryCost, lv, n, seed0) {
+  function monteCarlo(sc, legs, q, entryCost, lv, n, seed0, floor) {
     if (sc.real) sc = bootScenario(sc);
     const sk = skewOf(sc), out = [], meta = [], extLegs = legs.filter(l => l.ext);
     for (let i = 0; i < n; i++) {
@@ -1386,11 +1390,14 @@ a:not(.btn):not(.item) { color: var(--accent); text-underline-offset: 2px; }
         const left = yrs(sc, sc.D - d);
         if (d < sc.D && (lv.tp != null || lv.sl != null || lv.dte)) {
           const p = legsPnl(legs, st.S, left, st.iv, sk) * q - entryCost;
-          const net = p - fillCost(legs, legPrices(legs, st.S, left, st.iv, sk), q, sc);
+          const net = p - capClose(fillCost(legs, legPrices(legs, st.S, left, st.iv, sk), q, sc), p, floor);
           if (planHit(net, lv, (sc.D - d) * stepDays(sc))) { res = net; }
         }
       }
-      if (res == null) res = legsPnl(legs, st.S, 0, st.iv, sk) * q - entryCost - (extLegs.length ? fillCost(extLegs, legPrices(extLegs, st.S, 0, st.iv, sk), q, sc) : 0);
+      if (res == null) {
+        res = legsPnl(legs, st.S, 0, st.iv, sk) * q - entryCost;
+        if (extLegs.length) res -= capClose(fillCost(extLegs, legPrices(extLegs, st.S, 0, st.iv, sk), q, sc), res, floor);
+      }
       out.push(res); meta.push({ v: res, f: pathFamily(st.S / S0 - 1, dd, m) });
     }
     out.sort((a, b) => a - b); out.fam = famSummary(meta); return out;
@@ -1882,12 +1889,13 @@ a:not(.btn):not(.item) { color: var(--accent); text-underline-offset: 2px; }
     stopPlay();
     const t = sim.trade, sc = scenById(t.scen), S = nowS(t), expiry = t.day >= sc.D, sk = skewOf(sc);
     const exitLegs = expiry ? t.legs.filter(l => l.ext) : t.legs;
-    const exitCost = exitLegs.length ? fillCost(exitLegs, legPrices(exitLegs, S, tLeftOf(t), t.mk.iv, sk), t.qty, sc) : 0;
-    const pnl = legsPnl(t.legs, S, tLeftOf(t), t.mk.iv, sk) * t.qty - t.entryCost - exitCost;
+    const open = markPnl(t);
+    const exitCost = exitLegs.length ? capClose(fillCost(exitLegs, legPrices(exitLegs, S, tLeftOf(t), t.mk.iv, sk), t.qty, sc), open, lossFloor(t)) : 0;
+    const pnl = open - exitCost;
     sim.cash += t.reserve + pnl;
     const st = stratById(t.strat), move = S / t.path[0] - 1, reason = how || (expiry ? 'Held to expiration' : 'Closed by you');
     sim.journal.push({ tk: sc.tk, scen: sc.name, strat: st.name, qty: t.qty, pnl, day: t.day, expiry, move, how: reason, fees: Math.round((t.entryCost + exitCost) * 100) / 100 });
-    const mc = monteCarlo(sc, t.legs, t.qty, t.entryCost, t.lv, 300, (t.seed ^ 0x5bd1e995) | 0);
+    const mc = monteCarlo(sc, t.legs, t.qty, t.entryCost, t.lv, 300, (t.seed ^ 0x5bd1e995) | 0, lossFloor(t));
     ui.result = { t, sc, st, S, pnl, qty: t.qty, day: t.day, expiry, move, how: reason, costs: t.entryCost + exitCost, mc };
     sim.trade = null; saveSim();
     announce(`Trade finished: ${reason}. Paper ${pnl > 0 ? 'win' : 'loss'} of ${signed(pnl)}.`);
@@ -4341,6 +4349,15 @@ ALL.push({ id: 'testing-breakouts', t: 'Testing breakouts', course: 'basics', pa
     } catch (e) { throw bad(); }
   }
 
+  // finished lessons from both; for everything else a merge keeps what is already here
+  function backupMergeProgress(here, file) {
+    try {
+      const h = JSON.parse(here), f = JSON.parse(file), done = Array.isArray(h.done) ? h.done : [];
+      const more = Array.isArray(f.done) ? f.done.filter(id => !done.includes(id)) : [];
+      return more.length ? JSON.stringify(Object.assign({}, h, { done: done.concat(more) })) : here;
+    } catch (e) { return here; }
+  }
+
   function backupRestore(obj, mode) {
     if (!obj || obj.app !== 'payofflab' || !obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) throw new Error('Not a Payoff Lab backup file');
     if (mode !== 'merge' && mode !== 'replace') throw new Error('Unknown restore mode');
@@ -4348,7 +4365,12 @@ ALL.push({ id: 'testing-breakouts', t: 'Testing breakouts', course: 'basics', pa
     for (const [k, v] of ents) { if (typeof k !== 'string' || !k.startsWith(BACKUP_PREFIX) || typeof v !== 'string') throw new Error('Backup contains unexpected data'); }
     if (mode === 'replace') for (const k of backupKeys()) if (!backupSkipKey(k)) localStorage.removeItem(k);
     let n = 0;
-    for (const [k, v] of ents) { if (backupSkipKey(k)) continue; localStorage.setItem(k, v); n++; }
+    for (const [k, v] of ents) {
+      if (backupSkipKey(k)) continue;
+      const here = mode === 'merge' ? localStorage.getItem(k) : null;
+      const out = here === null ? v : k === BACKUP_PREFIX + 'progress' ? backupMergeProgress(here, v) : here;
+      if (out !== here) { localStorage.setItem(k, out); n++; }
+    }
     return n;
   }
 
@@ -4398,7 +4420,7 @@ ALL.push({ id: 'testing-breakouts', t: 'Testing breakouts', course: 'basics', pa
       <div class="card">
         <label class="field2"><span class="label">Backup file</span><input id="bkFile" type="file" accept=".txt,.plbk,text/plain"></label>
         <label class="field2"><span class="label">Passphrase</span><input id="bkPassIn" type="password" autocomplete="current-password"></label>
-        <label style="display:flex;gap:10px;align-items:flex-start"><input type="radio" name="bkmode" value="merge" checked><span><b>Merge</b> <span class="muted">· keeps what is here and adds what is in the file</span></span></label>
+        <label style="display:flex;gap:10px;align-items:flex-start"><input type="radio" name="bkmode" value="merge" checked><span><b>Merge</b> <span class="muted">· keeps what is here and adds finished lessons and anything missing from the file</span></span></label>
         <label style="display:flex;gap:10px;align-items:flex-start"><input type="radio" name="bkmode" value="replace"><span><b>Replace</b> <span class="muted">· erases your current progress and settings first</span></span></label>
         <button class="btn quiet" type="button" id="bkImportBtn" data-act="bkimport">Restore from file</button>
       </div>
@@ -4432,6 +4454,7 @@ ALL.push({ id: 'testing-breakouts', t: 'Testing breakouts', course: 'basics', pa
         const obj = await backupDecrypt(new Uint8Array(await f.files[0].arrayBuffer()), p.value);
         const n = backupRestore(obj, mode);
         p.value = '';
+        if (!n) { backupStatus('Nothing to add. Everything in the file is already here.', 'info'); backupBusy(['bkExportBtn', 'bkImportBtn'], false); return; }
         backupToast('Restored ' + n + ' items. Reloading...');
         try { render(false); } catch (e) {}
         setTimeout(() => { try { location.reload(); } catch (e) {} }, 900); // in-memory state (progress, sim, watchlist) is read once at load
@@ -4492,7 +4515,7 @@ ALL.push({ id: 'testing-breakouts', t: 'Testing breakouts', course: 'basics', pa
     newtrade: () => go('simScen'),
     pickscen: id => { ui.setup = Object.assign({ qty: 1, plan: {} }, ui.setup, { scen: id, offsets: null, seed: newSeed() }); go('simStrat'); },
     plan: arg => { const [k, v] = arg.split(':'); ui.setup.plan = Object.assign({}, ui.setup.plan, { [k]: +v }); render(false); },
-    runmc: () => { const T = setupTrade(); ui.mc = { key: mcKey(), vals: monteCarlo(T.sc, T.legs, T.q, T.cost, T.lv, MC_N, (T.S.seed ^ 0x2545F491) | 0) }; render(false); },
+    runmc: () => { const T = setupTrade(); ui.mc = { key: mcKey(), vals: monteCarlo(T.sc, T.legs, T.q, T.cost, T.lv, MC_N, (T.S.seed ^ 0x2545F491) | 0, T.a.unlimL ? null : Math.min(0, T.a.maxL) * T.q - T.cost) }; render(false); },
     play: () => togglePlay(),
     simsettings: () => go('simSettings'),
     setcomm: c => { sim.settings.comm = +c; saveSim(); render(false); },

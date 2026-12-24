@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Restoring a backup with **Merge** no longer replaces newer progress, journal and settings with the older copy in the file.
+- Closing a trade with a limited loss no longer costs more than the money set aside for it, so the paper balance cannot go below zero that way.
+
 ## 1.0.0 - 2026-12-23 - First public version
 
 Fixes:
