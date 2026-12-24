@@ -4,7 +4,11 @@ Payoff Lab is a self-hosted web app for learning options trading with lessons, a
 
 **Education only. This is not financial advice, investment advice or a recommendation to buy or sell anything. It never places real trades.** Prices, scores, labels and AI answers can be wrong or out of date. Options can lose all of the money put into them.
 
-- **Learn**: 11 courses and 71 short lessons, each with its sources listed, plus a glossary. The newest course, *Testing a strategy honestly*, covers backtests, overfitting, win rates, forecast accuracy and AI claims.
+![Three pages of Payoff Lab: the lessons, the payoff chart of a long call, and a running paper trade](docs/screenshots/app.png)
+
+*SPRK is an invented stock.*
+
+- **Learn**: 11 courses and 72 short lessons, each with its sources listed, plus a glossary. The newest course, *Testing a strategy honestly*, covers backtests, overfitting, win rates, forecast accuracy and AI claims.
 - **Build**: a payoff lab for 28 strategies with live Greeks.
 - **Simulate**: paper trading against an algorithmic market (GARCH volatility, jumps, earnings gaps, regimes), Monte Carlo odds broken down by path shape (rally, chop, crash...), exit plans, and real-history replays such as 2008 and 2020.
 - **Strategy labs**: six hands-on experiments on made-up data: the win-rate illusion, overfitting, accuracy vs profit, average vs typical, why the average lies (outliers), and explore-or-exploit. The trade journal adds a report card with results split by market type.

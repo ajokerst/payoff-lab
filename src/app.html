@@ -765,7 +765,7 @@ a:not(.btn):not(.item) { color: var(--accent); text-underline-offset: 2px; }
     for (let y = Math.ceil(yMin / stepY) * stepY; y <= yMax; y += stepY)
       g += `<line x1="${PL}" x2="${W - PR}" y1="${sy(y)}" y2="${sy(y)}" stroke="var(--line)"${Math.abs(y) < 1e-9 ? '' : ' stroke-dasharray="2 4"'}/>` + TXT(PL - 6, sy(y) + 4, 'end', '--muted', money(y));
     const xs = stepFor(o.S) * Math.max(1, Math.round((hi - lo) / stepFor(o.S) / Math.max(3, Math.floor(W / 90))));
-    for (let x = Math.ceil(lo / xs) * xs; x <= hi; x += xs) g += TXT(sx(x), H - 8, 'middle', '--muted', x % 1 ? x.toFixed(1) : x);
+    for (let x = Math.ceil(lo / xs) * xs; x <= hi; x += xs) g += TXT(sx(x) > W - 14 ? W - 1 : sx(x), H - 8, sx(x) > W - 14 ? 'end' : 'middle', '--muted', x % 1 ? x.toFixed(1) : x);
     const a = analyse(legs, o.S, o.v, 0.0001);
     const dots = a.bes.filter(b => b >= lo && b <= hi).map(b => `<circle cx="${sx(b)}" cy="${z}" r="4.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>`).join('');
     const mx = sx(ref), right = mx > W - 100;
@@ -3952,7 +3952,6 @@ Safety:
   // Try again always asks the server (a scan row would otherwise be reused).
   function bowLoadAgain(sym) { if (bowServerOn()) { bowLoad(sym); render(false); } else { delete bow.res[sym]; render(false); } }
 
-ALL.push({ id: 'testing-breakouts', t: 'Testing breakouts', course: 'basics', pages: [], src: [] });
   /* ================= check my math ================= */
   /* ================= Check my math ================= */
   // Paste inside the Payoff Lab IIFE (after esc, money, closeSheet, serverCfg, SELFHOST, ICON, B, legsPnl, analyse exist).

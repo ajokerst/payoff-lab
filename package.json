@@ -1,6 +1,6 @@
 {
   "name": "payoff-lab",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Open-source, visual options-trading education app with a paper-trading simulator.",
   "license": "MIT",
   "private": true,
